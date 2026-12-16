@@ -1,11 +1,29 @@
+import os
 import numpy as np
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D
-from scipy.interpolate import interp2d
+from scipy.interpolate import RectBivariateSpline
 from scipy.ndimage import convolve1d
 from PIL import Image
 
 c = 299792.0  # um/ns
+
+
+def _interp2d(t, y, z):
+    """Bilinear interpolant of z on the grid (t, y), called as f(t, y)
+
+    Replaces scipy.interpolate.interp2d(t, y, z), which SciPy 1.14 removed.
+    z has shape (len(y), len(t)). Like interp2d, f(t, y) takes increasing 1-D
+    arrays, returns shape (len(y), len(t)), and holds the edge value outside
+    the grid, which Ray.E relies on when it evaluates at t - tau.
+    """
+    spline = RectBivariateSpline(y, t, z, kx=1, ky=1)
+    return lambda t, y: spline(y, t)
+
+
+def _to_uint8(im):
+    """Scale an image so its maximum is 255 and convert it to 8 bit"""
+    return np.clip(im*255/im.max(), 0, 255).astype(np.uint8)
 
 
 class Ray:
@@ -54,8 +72,8 @@ class Ray:
         E = np.exp(1j*(self.phi + self._delta))
         E_real = np.real(E)
         E_imag = np.imag(E)
-        fE_real = interp2d(self._t, self._y, E_real)
-        fE_imag = interp2d(self._t, self._y, E_imag)
+        fE_real = _interp2d(self._t, self._y, E_real)
+        fE_imag = _interp2d(self._t, self._y, E_imag)
         return fE_real(t, self._y) + 1j*fE_imag(t, self._y)
 
     def set_lambda(self, lambda_):
@@ -99,7 +117,7 @@ class Target:
 
     @property
     def zz(self):
-        return interp2d(self._t, self._y, self._zz)
+        return _interp2d(self._t, self._y, self._zz)
 
     @property
     def _dz(self):
@@ -110,7 +128,7 @@ class Target:
 
     @property
     def dz(self):
-        return interp2d(self._t, self._y, self._dz)
+        return _interp2d(self._t, self._y, self._dz)
 
     @property
     def _vv(self):
@@ -118,7 +136,7 @@ class Target:
 
     @property
     def vv(self):
-        return interp2d(self._t, self._y, self._vv)
+        return _interp2d(self._t, self._y, self._vv)
 
     @staticmethod
     def sigmoid(t: "ns", y: "um", max_velocity: "um/ns" = 5):
@@ -247,32 +265,25 @@ class Interferometer:
 
         return Icos
 
-    def _add_noise(self, im, ray, target, noise_level, signal_level):
-        """Add detector noise to the generated fringe pattern
-        """
+    def _add_noise(self, im, noise_level=.05, seed=None):
+        """Add Gaussian noise to the generated fringe pattern
 
+        A simple stand-in, not a detector model: each pixel gets independent
+        zero-mean Gaussian noise with standard deviation noise_level times the
+        image's maximum.
+
+        Parameters
+        ----------
+        im : 2d np array
+            generated sweep
+        noise_level : float (optional)
+            noise standard deviation as a fraction of the image's maximum
+        seed : int or None (optional)
+            seed for the random number generator, for reproducible noise
+        """
         print("...Including noise")
-        """
-        noise = np.load("noise.npy")
-        """
-        sig = im[:, 500]
-        sig_fft = np.fft.rfft(sig)
-        noise_fft = np.zeros_like(sig_fft)
-        noise_fft[3] = 50000
-        noise_fft[50] = 20000
-        noise_fft[200] = 5000
-        noise = np.fft.irfft(noise_fft)
-        noise /= noise.max()
-
-        nenv = noise_level*signal_level*np.exp(-i/40)
-        n = nenv*(2*np.random.random(size=(len(i))) - 1)
-
-        im = (im.T*noise.real).T
-        im /= im.max()
-
-        im += np.random.random(size=im.shape)*im.std()/3
-
-        return im
+        rng = np.random.default_rng(seed)
+        return im + rng.normal(scale=noise_level*im.max(), size=im.shape)
 
     def _convolve_streak_slit(self, im, t):
         """Blur in the time-domain to account for the width of the streak
@@ -292,7 +303,7 @@ class Interferometer:
         window = np.ones(shape=tpx)
         return convolve1d(im, window, axis=1)
 
-    def output(self, ray, target, noise=False):
+    def output(self, ray, target, noise=False, noise_level=.05, seed=None):
         """Generate the simulated data
 
         Parameters
@@ -302,12 +313,16 @@ class Interferometer:
         target :Target class
             target containing the velocity profile
         noise : bool (optional)
-            add in detector noise to the generated image
+            add Gaussian noise to the generated image, see _add_noise
+        noise_level : float (optional)
+            noise standard deviation as a fraction of the image's maximum
+        seed : int or None (optional)
+            seed for the noise, for a reproducible image
         """
         I = self._interfear_ray(ray)
         I = self._convolve_streak_slit(I, ray.pulse_length)
         if noise:
-            I = self._add_noise(I, ray, target)
+            I = self._add_noise(I, noise_level=noise_level, seed=seed)
         return I
 
 
@@ -365,14 +380,15 @@ def reference_shot(save=False, noise=False):
 
     Parameters
     ----
-    save : bool (optional)
-        save the generated image
+    save : bool or path (optional)
+        False to not save; a path to save the 8-bit image there, in the format
+        its extension names; True to save it to ~/Desktop/ref.jpg
     noise : bool (optional)
         add in detector noise
 
     Returns
     -------
-    Pil Image instance
+    2d np array of uint8, scaled so its maximum is 255
     """
     stationary_target = Target(velocity_equation="stationary")
     ray = Ray(pulse_length=10)
@@ -381,16 +397,17 @@ def reference_shot(save=False, noise=False):
     interferometer = Interferometer(etalon=etalon)
     ref = interferometer.output(ray, stationary_target, noise)
 
-    ref *= 256/ref.max()
-    ref = ref.astype(np.uint8)
-    refim = Image.fromarray(ref, mode="L")
+    ref = _to_uint8(ref)
+    refim = Image.fromarray(ref)
 
     plt.figure()
     plt.imshow(refim, aspect='auto', cmap="gray", extent=(0, 10, -2, 2))
     plt.xlabel("Time [ns]")
 
+    if save is True:
+        save = "~/Desktop/ref.jpg"
     if save:
-        refim.save("~/Desktop/ref.jpg", "JPEG")
+        refim.save(os.path.expanduser(save))
 
     return ref
 
@@ -413,6 +430,5 @@ if __name__ == "__main__":
     plt.imshow(sweep, aspect='auto', cmap="gray", extent=(0, 10, -2, 2))
     plt.xlabel("Time [ns]")
 
-    sweep *= 256/sweep.max()
-    sweep = sweep.astype(np.uint8)
-    im = Image.fromarray(sweep, mode="L")
+    sweep = _to_uint8(sweep)
+    im = Image.fromarray(sweep)
