@@ -79,9 +79,11 @@ class ImageData:
 
     def pixel_to_physical(self, px, py):
         """Convert a pixel location to physical location
+
+        Inverse of physical_to_pixel: px is the column (x) index and py the
+        row (y) index.
         """
-        xx, yy = np.meshgrid(self.x, self.y)
-        return xx[px, py], yy[px, py]
+        return self.x[px], self.y[py]
 
     def physical_to_pixel(self, x, y):
         """Convert physical location to a pixel location
@@ -94,12 +96,12 @@ class ImageData:
     def aspect(self):
         """Aspect ratio of the image
 
-        Ratio of x pixels / y pixels
+        Ratio of y pixels (rows) / x pixels (columns)
 
         Returns
         -------
         float
-            xpixels/ypixels
+            ypixels/xpixels
         """
         return self._data.shape[0]/self._data.shape[1]
 
@@ -824,7 +826,9 @@ def do_inv_fft(spec, cropped_data):
 def get_phase(img, iimg):
     """Get the wrapped phase
 
-    W(x) = archtan( sin(x) / cos(x) )
+    W(x) = arctan2( sin(x), cos(x) ), in (-pi, pi]
+
+    A pixel whose real and imaginary parts are both 0 gets phase 0.
 
     Parameters
     ----------
@@ -838,7 +842,7 @@ def get_phase(img, iimg):
     ImageData
         wrapped phase image
     """
-    phase = np.arctan(iimg.data/img.data)
+    phase = np.angle(img.data + 1j*iimg.data)
     phase = ImageData(phase)
     phase.copy_dimensions(img)
 
@@ -910,38 +914,35 @@ def get_velocity_map(img, ref, vpf):
     Velocity is multiplied by -1 to be consistent with plotted images - images
     are flipped, as the origin is set to be at the bottom left during plotting
 
-    TODO:
-    Do not set diff to 0, set it to interpolate between the previous and future
-    values...
-
     Parameters
     ----------
     img : ImageData
-    ref
+        wrapped phase image from get_phase
+    ref : ImageData
+        reference fringes; the first len(ref.x) time columns of img are
+        taken as the zero-velocity reference
     vpf : float
         velocity per fringe shift - dependent on the etalon chosen
 
     Returns
     -------
+    ImageData
+        velocity map, the same shape as img and with its x and y
     """
     avg_to = len(ref.x)
 
-    wrapped_phase = np.copy(img.data)
+    # unwrap along time: wherever the phase steps by more than pi between
+    # neighbouring time columns, add or remove 2 pi
+    unwrapped_phase = np.unwrap(img.data, axis=1)
 
     # find the phase change of each spatial point relative to the reference
     # phase, at that same spatial point
-    rel_phase = wrapped_phase - np.mean(wrapped_phase[..., :avg_to],
-                                        axis=1,
-                                        keepdims=True)
-
-    dif = np.diff(rel_phase, axis=1)
-    dif[np.where(dif > 1.5)] -= np.pi
-    dif[np.where(dif < -1.5)] += np.pi
-
-    unwrapped_phase = np.cumsum(dif, axis=1)
+    rel_phase = unwrapped_phase - np.mean(unwrapped_phase[..., :avg_to],
+                                          axis=1,
+                                          keepdims=True)
 
     # Generate velocity image based on VPF
-    velocity_img = ImageData(unwrapped_phase*vpf/(2*np.pi))
+    velocity_img = ImageData(rel_phase*vpf/(2*np.pi))
     velocity_img.copy_dimensions(img)
 
     return velocity_img
