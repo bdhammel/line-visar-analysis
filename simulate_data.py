@@ -1,3 +1,4 @@
+import copy
 import os
 import numpy as np
 import matplotlib.pyplot as plt
@@ -248,7 +249,9 @@ class Interferometer:
         """
         # get the electric field over the pulse length
         E1 = ray.E(ray.pulse_length)
-        # generate the offset for the second ray
+        # generate the offset for the second ray, on a copy so that the
+        # caller's ray is unchanged and output() gives the same image again
+        ray = copy.copy(ray)
         _delta_shape = len(ray.beam_width)
         ray.add_delta(
             np.linspace(0, 100, _delta_shape).reshape(_delta_shape, 1)

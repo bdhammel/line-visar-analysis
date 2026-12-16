@@ -101,6 +101,23 @@ def test_readme_example_fringes_match_analytic_values(sweep):
     assert shift == pytest.approx(.5, abs=.01)
 
 
+def test_output_twice_on_one_ray_gives_the_same_image(sweep):
+    target = sd.Target(velocity_equation="step")
+    ray = target.reflect_off_target(sd.Ray(pulse_length=10))
+    etalon = sd.Etalon(1, 1.5195)
+    etalon.set_VPF(2., lambda0=.532)
+    interferometer = sd.Interferometer(etalon=etalon)
+
+    first = interferometer.output(ray, target)
+    second = interferometer.output(ray, target)
+
+    np.testing.assert_array_equal(first, sweep)
+    np.testing.assert_array_equal(second, first)
+    # The second image still has fringes along y. When output() changed the
+    # caller's ray, this column was flat (std 0).
+    assert second[:, 300].std() > .25*second.max()
+
+
 def test_output_with_noise_is_finite_and_reproducible(sweep):
     noisy = readme_example(noise=True, seed=0)
     assert noisy.shape == sweep.shape
