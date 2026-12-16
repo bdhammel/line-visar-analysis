@@ -263,14 +263,14 @@ class IndexSelector:
         """
         try:
             self._cursor_index = event.ind[0]
-        except ValueError:
+        except IndexError:  # the pick hit no data point
             pass
         else:
             self.draw(self.xdata[self._cursor_index], color=self._color)
 
     def _key_press(self, event):
         sys.stdout.flush()
-        if event.key == 'return' or 'enter':
+        if event.key in ("enter", "return"):
             self.disconnect()
 
     def remove_line(self):
@@ -317,6 +317,8 @@ class DataSelector1D(IndexSelector):
         """if enter is pressed, move to next cursor.
         Disconnect event handling if ending cursor is selected
         """
+        if event.key not in ("enter", "return"):
+            return
         if self.starting_cursor is True:
             self.starting_index = self.get_index()
             self.disconnect()
@@ -664,6 +666,41 @@ def prompt_for_path(path=None):
         return path
 
 
+def ask_yes_no(question):
+    """Ask a yes/no question in the terminal
+
+    An answer starting with "y" means yes. Anything else, including an empty
+    answer, means no.
+    """
+    answer = input("{} [y/N] ".format(question))
+    return answer.strip().lower().startswith("y")
+
+
+def ask_number(prompt, kind=float, low=None, high=None):
+    """Ask for a number in the terminal until the answer is valid
+
+    Parameters
+    ----------
+    prompt : str
+    kind : type
+        float or int, the type the answer is converted to
+    low, high : number, optional
+        smallest and largest accepted values, inclusive
+    """
+    while True:
+        try:
+            value = kind(input(prompt))
+        except ValueError:
+            print("Please enter a number.")
+            continue
+        too_low = low is not None and value < low
+        too_high = high is not None and value > high
+        if too_low or too_high:
+            print("{} is out of range.".format(value))
+            continue
+        return value
+
+
 def wait_for_input(selector):
     """Hold the program until the user has made a valid selection
 
@@ -855,51 +892,17 @@ def vpf_from_etalon(etalons):
         print(
             "\t[{}]{thickness:_>20}{vpf:_>20}".format(
                 i,
-                thickness="{:.4} mm".format(etalon.thickness),
+                thickness="{:.4} mm".format(etalon.thickness*1e-3),  # um to mm
                 vpf="{:.4} km s-1".format(etalon.vpf),
             )
         )
-    print("\t[{}]{:_>20}".format(i + 1, "custom"))
+    print("\t[{}]{:_>20}".format(len(etalons), "custom"))
 
-    choice = int(input("> "))
-    try:
+    choice = ask_number("> ", kind=int, low=0, high=len(etalons))
+    if choice < len(etalons):
         vpf = etalons[choice].vpf
-    except KeyError:
-        vpf = float(input("Enter custom vpf: "))
-
-    return vpf
-
-
-def vpf_thru_unshocked_window(vpf):
-    """Correct the VPF to a window'd target
-
-    Only applicable to measuring a reflective shock front
-
-    Equation 3
-
-    """
-    windows = [
-        {
-            "material": "None",
-            "correction": 0
-        },
-        {
-            "material": "LiF",
-            "correction": 0
-        },
-        {
-            "material": "CH",
-            "correction": 1.57
-        },
-    ]
-
-    print("Window material? \n")
-    for i, window in enumerate(windows):
-        print("\t[{}]{material:_>20}".format(i, material=window["material"]))
-    print("\t[{}]{:_>20}".format(i + 1, "custom"))
-
-    choice = int(input("> "))
-    vpf = vpf/(1 + windows[choice]["correction"])
+    else:
+        vpf = ask_number("Enter custom vpf: ")
 
     return vpf
 
@@ -1022,19 +1025,18 @@ def add_fringe_shift(time, velocity, vpf):
     input("Select both cursors...")
 
     i1, i2 = picker.get_indices()
-    delta_v = velocity[i1] - velocity[i2]
 
     # add a full fringe shift, and remove some data points before the shift (these
     # would have been generated incorrectly during the analysis)
-    print("up or down?")
-    choice = input().lower()
-    print("Number of jumps?")
-    mult_factor = float(input())
+    choice = ""
+    while choice[:1] not in ("u", "d"):
+        choice = input("up or down? ").strip().lower()
+    mult_factor = ask_number("Number of jumps? ")
 
     if choice[0] == 'u':
-        velocity[i2:] += (mult_factor*vpf)  # + delta_v)
+        velocity[i2:] += (mult_factor*vpf)
     else:
-        velocity[i2:] -= (mult_factor*vpf)  # + delta_v)
+        velocity[i2:] -= (mult_factor*vpf)
 
     delete_i = np.arange(i1, i2)
     velocity = np.delete(velocity, delete_i)
