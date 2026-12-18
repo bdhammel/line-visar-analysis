@@ -4,8 +4,8 @@ import json
 
 import matplotlib.pyplot as plt
 
-import visar_core_analysis as core
-from etalons import json_to_etalon
+from line_visar import core
+from line_visar.etalons import json_to_etalon
 
 
 def image_from_selector_params(data, params):
