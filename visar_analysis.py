@@ -158,13 +158,12 @@ def analyze():
     # get the etalon used from the user
     vpf = core.vpf_from_etalon(etalons)
     ANALYSIS_PARAMS["VPF"] = vpf
-    # vpf = vpf_thru_window(vpf)
 
     # follow each spacial component to generate a velocity map.
     raw_velocity_map = core.get_velocity_map(phase, ref_data, vpf)
 
     # Subtract background
-    if input("subtract backgound: ").lower()[0] == "y":
+    if core.ask_yes_no("Subtract background?"):
         path = core.prompt_for_path()
         ANALYSIS_PARAMS["background_file"] = path
         bg_params = ANALYSIS_PARAMS.copy()
@@ -186,14 +185,14 @@ def analyze():
     print("test lineout dump params")
     # ANALYSIS_PARAMS["lineout_selection"] = lineout.dump_params()
 
-    if input("Invert?").lower()[0] == "y":
+    if core.ask_yes_no("Invert?"):
         velocity *= -1
         plt.cla()
         core.plot_velocity(time, velocity, picker=True)
 
     while True:
 
-        if input("Add 2 pi shift?").lower()[0] == 'y':
+        if core.ask_yes_no("Add 2 pi shift?"):
             time, velocity = core.add_fringe_shift(time, velocity, vpf)
         else:
             break
