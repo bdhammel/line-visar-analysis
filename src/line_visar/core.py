@@ -329,7 +329,8 @@ class DataSelector1D(IndexSelector):
         """Return the x data points at the selected locations
         Returns
         -------
-        (float, float) : x1, x2 data points at locations of cursor 1 and cursor 2
+        (float, float) : x1, x2 data points at locations of cursor 1 and
+            cursor 2
         """
         idx = self.get_indices()
         return self.xdata[list(idx)]
@@ -419,7 +420,8 @@ class DataSelector2D:
     def _mouse_press(self, event):
         """Activate on mouse press event
 
-        Record the starting place of the rectangle, enable the rectangle to be 'drawn'
+        Record the starting place of the rectangle, enable the rectangle to be
+        'drawn'
         """
         self.str_xy = np.array([event.xdata, event.ydata])
         self._draw = True
@@ -493,7 +495,8 @@ class DataSelector2D:
     def data(self):
         """return the data enclosed by the rectangle
 
-        TODO: Check how xmin and xmax are being passed to the next image data object
+        TODO: Check how xmin and xmax are being passed to the next image data
+        object
 
         Returns
         -------
@@ -621,8 +624,8 @@ def get_wavenumber(y, N):
 def prompt_for_path(path=None):
     """Ask user to submit path to the desired directory or file
 
-    Prompts user to drag and drop file or directory into the terminal window, this
-        path is 'cleaned' and returned so that the desired object can be found
+    Prompts user to drag and drop file or directory into the terminal window,
+    this path is 'cleaned' and returned so that the desired object can be found
 
     Parameters
     ----------
@@ -726,12 +729,12 @@ def show_averaged_fft(ref_spec):
     """
     plt.figure("Reference frequencies", figsize=(5, 3))
     avg_ref_spec = np.average(ref_spec.pdata, axis=1)
-    (l,) = plt.plot(ref_spec.pwavenum, avg_ref_spec, picker=5)
+    (line,) = plt.plot(ref_spec.pwavenum, avg_ref_spec, picker=5)
     plt.xlabel("k")
     plt.xlim(0, 0.2)
     plt.draw()
     plt.tight_layout()
-    return l
+    return line
 
 
 def filter_spectrogram(
@@ -763,8 +766,8 @@ def filter_spectrogram(
 
         str_frequency, end_frequency = index_selector.get_xdata_pts()
 
-    # Get all of the indices of the wave number array between the points selected
-    # by the user
+    # Get all of the indices of the wave number array between the points
+    # selected by the user
     filtered_spec = np.copy(spec.data)
     filter_indices = np.where(
         (spec.k < str_frequency) | (spec.k > end_frequency)

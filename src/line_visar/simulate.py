@@ -326,11 +326,13 @@ class Interferometer:
         seed : int or None (optional)
             seed for the noise, for a reproducible image
         """
-        I = self._interfear_ray(ray)
-        I = self._convolve_streak_slit(I, ray.pulse_length)
+        intensity = self._interfear_ray(ray)
+        intensity = self._convolve_streak_slit(intensity, ray.pulse_length)
         if noise:
-            I = self._add_noise(I, noise_level=noise_level, seed=seed)
-        return I
+            intensity = self._add_noise(
+                intensity, noise_level=noise_level, seed=seed
+            )
+        return intensity
 
 
 def spatial_var_step(a, t, y, max_velocity: float = 1):
@@ -422,7 +424,9 @@ def reference_shot(save=False, noise=False):
 if __name__ == "__main__":
     plt.close("all")
 
-    velocity_equation = lambda t, y: sin_step(20, 0.5, t, y, max_velocity=1)
+    def velocity_equation(t, y):
+        return sin_step(20, 0.5, t, y, max_velocity=1)
+
     etalon = Etalon(1, 1.5195)
     etalon.set_VPF(2.0, lambda0=0.532)
 
