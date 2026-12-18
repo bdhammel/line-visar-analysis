@@ -24,13 +24,13 @@ def _interp2d(t, y, z):
 
 def _to_uint8(im):
     """Scale an image so its maximum is 255 and convert it to 8 bit"""
-    return np.clip(im*255/im.max(), 0, 255).astype(np.uint8)
+    return np.clip(im * 255 / im.max(), 0, 255).astype(np.uint8)
 
 
 class Ray:
-
-    def __init__(self, lambda0: "um" = .532,
-                 pulse_length: "ns" = 10, radius: "um" = 100):
+    def __init__(
+        self, lambda0: "um" = 0.532, pulse_length: "ns" = 10, radius: "um" = 100
+    ):
         """
         Parameters
         ----------
@@ -46,7 +46,7 @@ class Ray:
         self._t = np.linspace(0, pulse_length, 2048)
         self._y = np.linspace(-2, 2, 2048)
         self._tt, self._yy = np.meshgrid(self._t, self._y)
-        self._lambda0 = lambda0*np.ones_like(self._tt)
+        self._lambda0 = lambda0 * np.ones_like(self._tt)
         self._delta = 0
 
     @property
@@ -59,23 +59,23 @@ class Ray:
 
     @property
     def _k(self):
-        return 2*np.pi/self._lambda
+        return 2 * np.pi / self._lambda
 
     @property
     def _k0(self):
-        return 2*np.pi/self._lambda0
+        return 2 * np.pi / self._lambda0
 
     @property
     def phi(self):
-        return self._k*self.dz + self._k0*self.dz
+        return self._k * self.dz + self._k0 * self.dz
 
     def E(self, t):
-        E = np.exp(1j*(self.phi + self._delta))
+        E = np.exp(1j * (self.phi + self._delta))
         E_real = np.real(E)
         E_imag = np.imag(E)
         fE_real = _interp2d(self._t, self._y, E_real)
         fE_imag = _interp2d(self._t, self._y, E_imag)
-        return fE_real(t, self._y) + 1j*fE_imag(t, self._y)
+        return fE_real(t, self._y) + 1j * fE_imag(t, self._y)
 
     def set_lambda(self, lambda_):
         self._lambda = lambda_
@@ -88,7 +88,6 @@ class Ray:
 
 
 class Target:
-
     def __init__(self, velocity_equation):
         """
         Parameters
@@ -114,7 +113,7 @@ class Target:
     @property
     def _zz(self):
         dt = np.diff(self._t).mean()
-        return np.cumsum(self._vv, axis=1)*dt
+        return np.cumsum(self._vv, axis=1) * dt
 
     @property
     def zz(self):
@@ -122,8 +121,7 @@ class Target:
 
     @property
     def _dz(self):
-        """Path the light travels to the target and back
-        """
+        """Path the light travels to the target and back"""
         dzz = self._zz[..., -1, np.newaxis] - self._zz
         return dzz
 
@@ -141,14 +139,12 @@ class Target:
 
     @staticmethod
     def sigmoid(t: "ns", y: "um", max_velocity: "um/ns" = 5):
-        """A velocity profile that follows a sigmoid like shape
-        """
-        return max_velocity*np.exp(-y**4)/(1 + np.exp(-5*(t-3)))
+        """A velocity profile that follows a sigmoid like shape"""
+        return max_velocity * np.exp(-(y**4)) / (1 + np.exp(-5 * (t - 3)))
 
     @staticmethod
     def step(t: "ns", y: "um", max_velocity: "um/ns" = 1):
-        """A discontinuous jump velocity profile
-        """
+        """A discontinuous jump velocity profile"""
         assert t.shape == y.shape
         v = np.zeros_like(t)
         v[t > 3] = max_velocity
@@ -156,8 +152,7 @@ class Target:
 
     @staticmethod
     def stationary(t: "ns", y: "um"):
-        """A static target, not moving
-        """
+        """A static target, not moving"""
         return np.zeros_like(t)
 
     def reflect_off_target(self, ray):
@@ -168,13 +163,13 @@ class Target:
 
     def _doppler_shift(self, ray):
         vv = self.vv(ray.pulse_length, ray.beam_width)
-        ray.set_lambda(ray.lambda0*(1 - 2*vv/c))
+        ray.set_lambda(ray.lambda0 * (1 - 2 * vv / c))
         return ray
 
     def reflection_intensity(self, ray):
         dy = np.diff(ray.beam_width).mean()
         dz = np.diff(self.zz(ray.pulse_length, ray.beam_width), axis=0)
-        theta = np.arctan(dz/dy)
+        theta = np.arctan(dz / dy)
         Idot = np.vstack(
             (np.ones(shape=(2048)), np.apply_along_axis(np.cos, 0, theta))
         )
@@ -197,7 +192,6 @@ class Target:
 
 
 class Etalon:
-
     def __init__(self, thickness: "mm", n):
         """Initial an etalon object
 
@@ -213,24 +207,22 @@ class Etalon:
 
     @property
     def tau(self) -> "ns":
-        return 2*self._d/c*(self._n - 1/self._n)
+        return 2 * self._d / c * (self._n - 1 / self._n)
 
-    def VPF(self, lambda0=.532):
-        return lambda0/(2*self.tau)
+    def VPF(self, lambda0=0.532):
+        return lambda0 / (2 * self.tau)
 
     def set_VPF(self, VPF, lambda0: "um"):
-        tau = lambda0/(2*VPF)
+        tau = lambda0 / (2 * VPF)
         self.set_tau(tau)
 
     def set_tau(self, tau: "ns"):
-        """Change the thickness of the etalon to match a
-        """
-        self._d = c*tau/(2*(self._n - 1/self._n))
+        """Change the thickness of the etalon to match a"""
+        self._d = c * tau / (2 * (self._n - 1 / self._n))
 
 
 class Interferometer:
-
-    def __init__(self, etalon, tau: "ns" = .1):
+    def __init__(self, etalon, tau: "ns" = 0.1):
         """
 
         Parameters
@@ -245,8 +237,7 @@ class Interferometer:
         self.tau = tau
 
     def _interfear_ray(self, ray):
-        """Generate the interference pattern
-        """
+        """Generate the interference pattern"""
         # get the electric field over the pulse length
         E1 = ray.E(ray.pulse_length)
         # generate the offset for the second ray, on a copy so that the
@@ -264,11 +255,11 @@ class Interferometer:
         E = E1 + E2
 
         # only take the real component of the inner product (intensity)
-        Icos = np.real(E*E.conj())
+        Icos = np.real(E * E.conj())
 
         return Icos
 
-    def _add_noise(self, im, noise_level=.05, seed=None):
+    def _add_noise(self, im, noise_level=0.05, seed=None):
         """Add Gaussian noise to the generated fringe pattern
 
         A simple stand-in, not a detector model: each pixel gets independent
@@ -286,7 +277,7 @@ class Interferometer:
         """
         print("...Including noise")
         rng = np.random.default_rng(seed)
-        return im + rng.normal(scale=noise_level*im.max(), size=im.shape)
+        return im + rng.normal(scale=noise_level * im.max(), size=im.shape)
 
     def _convolve_streak_slit(self, im, t):
         """Blur in the time-domain to account for the width of the streak
@@ -301,12 +292,12 @@ class Interferometer:
         """
         print("...Convolving streak slit")
         dt = np.diff(t).mean()
-        tpx = int(self.tau//dt)
+        tpx = int(self.tau // dt)
 
         window = np.ones(shape=tpx)
         return convolve1d(im, window, axis=1)
 
-    def output(self, ray, target, noise=False, noise_level=.05, seed=None):
+    def output(self, ray, target, noise=False, noise_level=0.05, seed=None):
         """Generate the simulated data
 
         Parameters
@@ -349,7 +340,7 @@ def spatial_var_step(a: "angle", t: "ns", y: "um", max_velocity: "um/ns" = 1):
     """
     assert t.shape == y.shape
     v = np.zeros_like(t)
-    v[t > -y/a + 3] = max_velocity
+    v[t > -y / a + 3] = max_velocity
     return v
 
 
@@ -374,7 +365,7 @@ def sin_step(freq, amp, t: "ns", y: "um", max_velocity: "um/ns" = 1):
     the velocity determined by the argument parameters
     """
     v = np.zeros_like(t)
-    v[t > -amp*np.sin(freq*y/(2*np.pi)) + 3] = max_velocity
+    v[t > -amp * np.sin(freq * y / (2 * np.pi)) + 3] = max_velocity
     return v
 
 
@@ -404,7 +395,7 @@ def reference_shot(save=False, noise=False):
     refim = Image.fromarray(ref)
 
     plt.figure()
-    plt.imshow(refim, aspect='auto', cmap="gray", extent=(0, 10, -2, 2))
+    plt.imshow(refim, aspect="auto", cmap="gray", extent=(0, 10, -2, 2))
     plt.xlabel("Time [ns]")
 
     if save is True:
@@ -418,9 +409,9 @@ def reference_shot(save=False, noise=False):
 if __name__ == "__main__":
     plt.close("all")
 
-    velocity_equation = lambda t, y: sin_step(20, .5, t, y, max_velocity=1)
+    velocity_equation = lambda t, y: sin_step(20, 0.5, t, y, max_velocity=1)
     etalon = Etalon(1, 1.5195)
-    etalon.set_VPF(2., lambda0=.532)
+    etalon.set_VPF(2.0, lambda0=0.532)
 
     # target = Target(velocity_equation="step")
     target = Target(velocity_equation=velocity_equation)
@@ -430,7 +421,7 @@ if __name__ == "__main__":
     sweep = interferometer.output(ray, target, noise=False)
 
     plt.figure()
-    plt.imshow(sweep, aspect='auto', cmap="gray", extent=(0, 10, -2, 2))
+    plt.imshow(sweep, aspect="auto", cmap="gray", extent=(0, 10, -2, 2))
     plt.xlabel("Time [ns]")
 
     sweep = _to_uint8(sweep)

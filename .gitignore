@@ -1,2 +1,6 @@
 old
 etalons.txt
+.venv/
+venv/
+__pycache__/
+dist/

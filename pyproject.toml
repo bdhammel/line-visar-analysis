@@ -1,0 +1,55 @@
+[project]
+name = "line-visar"
+dynamic = ["version"]
+description = "Analyze and simulate line-imaging VISAR streak camera data"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Ben Hammel" }]
+requires-python = ">=3.11"
+dependencies = [
+    "matplotlib",
+    "numpy",
+    "pillow",
+    "scipy",
+]
+
+[project.urls]
+Homepage = "https://github.com/bdhammel/line-visar-analysis"
+
+[build-system]
+# hatchling 1.27 reads the SPDX license expression above
+requires = ["hatchling>=1.27", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+# The version comes from the latest git tag, such as v1.0. A shallow clone
+# has no tags, so CI checkouts need fetch-depth: 0. GitHub source archives
+# carry the tag in .git_archival.txt instead.
+source = "vcs"
+
+[tool.hatch.build.targets.sdist]
+exclude = ["/.claude", "/media"]
+
+[dependency-groups]
+dev = [
+    "ipython",
+    "pytest",
+    "ruff",
+    "ty",
+]
+
+[tool.uv]
+# Rebuild the editable install when the commit or the tags change, so that
+# line_visar.__version__ follows git
+cache-keys = [
+    { file = "pyproject.toml" },
+    { git = { commit = true, tags = true } },
+]
+
+[tool.ruff]
+line-length = 80
+
+[tool.ruff.lint]
+# pycodestyle errors and warnings plus pyflakes: the checks flake8 ran
+select = ["E", "F", "W"]

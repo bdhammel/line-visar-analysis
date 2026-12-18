@@ -7,7 +7,7 @@ from the simulated geometry, the way a saved analysis replays without
 prompts, and checks the velocity before and after the jump. Run from the
 repository root:
 
-    python -m pytest
+    uv run pytest
 """
 
 import matplotlib
@@ -19,9 +19,9 @@ import numpy as np  # noqa: E402
 import pytest  # noqa: E402
 from PIL import Image  # noqa: E402
 
-import simulate_data as sim  # noqa: E402
-from visar_analysis import automated_anaysis  # noqa: E402
-from visar_core_analysis import ImageData  # noqa: E402
+from line_visar import simulate as sim  # noqa: E402
+from line_visar.core import ImageData  # noqa: E402
+from line_visar.interactive import automated_anaysis  # noqa: E402
 
 VPF = 2.0  # km/s per fringe
 T_STEP = 3.0  # ns: where Target.step jumps
@@ -56,7 +56,9 @@ def step_shot(request):
     etalon = sim.Etalon(1, 1.5195)
     etalon.set_VPF(VPF, lambda0=0.532)
     target = sim.Target(
-        velocity_equation=lambda t, y: sim.Target.step(t, y, max_velocity=v_jump)
+        velocity_equation=lambda t, y: sim.Target.step(
+            t, y, max_velocity=v_jump
+        )
     )
     ray = target.reflect_off_target(sim.Ray(pulse_length=10))
     sweep = sim.Interferometer(etalon=etalon).output(ray, target)
@@ -111,7 +113,12 @@ def analysis_params(sweep, t, y, background_file=None):
         "freq_selection": [k_fringe / 2, 3 * k_fringe / 2],
         "VPF": VPF,
         "background_file": background_file,
-        "streak_dims": {"xmin": t[0], "xmax": t[-1], "ymin": y[0], "ymax": y[-1]},
+        "streak_dims": {
+            "xmin": t[0],
+            "xmax": t[-1],
+            "ymin": y[0],
+            "ymax": y[-1],
+        },
     }
 
 

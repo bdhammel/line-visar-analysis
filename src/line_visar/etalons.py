@@ -1,10 +1,11 @@
 import numpy as np
 import json
+from importlib.resources import files
 
-WAVELENGTH = 532.0*1e-3  # um
+WAVELENGTH = 532.0 * 1e-3  # um
 BEAM_ANGLE = 4.1
 
-c = 299792.  # um/ns
+c = 299792.0  # um/ns
 
 # www.refractiveindex.info
 
@@ -12,11 +13,10 @@ indexies_of_refraction = {"fused_silica": 1.4585, "bk7": 1.5195}
 
 
 class Etalon:
-
     _delta = 0  # 0.0318
 
     def __init__(self, thickness: "mm", n):
-        self.thickness = thickness*1e3  # convert to um
+        self.thickness = thickness * 1e3  # convert to um
         self._n = n
 
     @property
@@ -25,14 +25,14 @@ class Etalon:
 
         units of um/ns (or km/s)
         """
-        return WAVELENGTH/(2.*self.tau*(1. + self._delta))
+        return WAVELENGTH / (2.0 * self.tau * (1.0 + self._delta))
 
     @property
     def tau(self) -> "ns":
         """Time delay of etalon
         time delay of a double pass through the etalon
         """
-        return 2.*self.thickness/c*(self._n - 1/self._n)
+        return 2.0 * self.thickness / c * (self._n - 1 / self._n)
 
     @property
     def index_of_refraction(self):
@@ -51,11 +51,11 @@ class Etalon:
         interface = Interface(1, self.index_of_refraction)
         propogate = Propogate(self.thickness)
 
-        ray_1 = propogate()*interface()*ray()
-        ray_2 = propogate()*ray()
+        ray_1 = propogate() * interface() * ray()
+        ray_2 = propogate() * ray()
         gap = ray_2[0, 0] - ray_1[0, 0]
 
-        return gap/np.tan(BEAM_ANGLE*np.pi/180.)*1e-3
+        return gap / np.tan(BEAM_ANGLE * np.pi / 180.0) * 1e-3
 
 
 def json_to_etalon(obj):
@@ -65,7 +65,6 @@ def json_to_etalon(obj):
 
 
 class Interface:
-
     def __init__(self, n1, n2):
         """Ray matrix for ray intersecting and interface with change of index
 
@@ -80,19 +79,17 @@ class Interface:
         self._n2 = n2
 
     def __call__(self):
-        """
-        """
+        """ """
         return self._matrix()
 
     def _matrix(self):
-        return np.matrix([[1., 0], [0., self._n1/self._n2]])
+        return np.matrix([[1.0, 0], [0.0, self._n1 / self._n2]])
 
     def operate_on_ray(self, ray):
         pass
 
 
 class Propogate:
-
     def __init__(self, d):
         """Ray matrix for the propagation of a ray some distance, d
 
@@ -104,19 +101,17 @@ class Propogate:
         self._d = d
 
     def __call__(self):
-        """
-        """
+        """ """
         return self._matrix()
 
     def _matrix(self):
-        return np.matrix([[1., self._d], [0., 1.]])
+        return np.matrix([[1.0, self._d], [0.0, 1.0]])
 
     def operate_on_ray(self, ray):
         pass
 
 
 class Ray:
-
     def __init__(self, y, deg):
         """Ray to propagate through etalon system
 
@@ -128,7 +123,7 @@ class Ray:
             initial starting angle (in degrees) for ray
         """
         self._y = y
-        self._theta = deg*np.pi/180.  # convert to radians
+        self._theta = deg * np.pi / 180.0  # convert to radians
 
     def _matrix(self):
         return np.matrix([[self._y], [self._theta]])
@@ -147,24 +142,23 @@ def dump_all_to_file(etalons):
         for etalon in etalons:
             f.write(
                 "{thickness:_<20} {vpf:_<20} {offset}\n\n".format(
-                    thickness="{:.4} mm".format(etalon.thickness*1e-3),
+                    thickness="{:.4} mm".format(etalon.thickness * 1e-3),
                     vpf="{:.4} km/s".format(etalon.vpf),
-                    offset="{:.4} mm".format(etalon.find_offset())
+                    offset="{:.4} mm".format(etalon.find_offset()),
                 )
             )
 
 
 if __name__ == "__main__":
-
-    with open("etalon_conf.json") as f:
+    with files("line_visar").joinpath("etalon_conf.json").open() as f:
         etalons = json.load(f, object_hook=json_to_etalon)
 
     for etalon in etalons:
         print(
             "{thickness:_<20} {vpf:_<20} {tau:_<20} {offset}\n\n".format(
-                thickness="{:.4} mm".format(etalon.thickness*1e-3),
+                thickness="{:.4} mm".format(etalon.thickness * 1e-3),
                 vpf="{:.4} km/s".format(etalon.vpf),
                 tau="{:.4} ns".format(etalon.tau),
-                offset="{:.4} mm".format(etalon.find_offset())
+                offset="{:.4} mm".format(etalon.find_offset()),
             )
         )

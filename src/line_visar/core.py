@@ -21,7 +21,6 @@ import matplotlib.pyplot as plt
 
 
 class StreakCamera:
-
     def __init__(self, sweep_window, slit_width, slit_opening=None):
         self.sweep_window = sweep_window
         self.slit_width = slit_width
@@ -66,26 +65,22 @@ class ImageData:
         self.y = np.linspace(ymin, ymax, jx)
 
     def copy_dimensions(self, data):
-        """Copy dimensions from another ImageData object
-        """
+        """Copy dimensions from another ImageData object"""
         self.x = data.x
         self.y = data.y
 
     @property
     def data(self):
-        """raw image data
-        """
+        """raw image data"""
         return self._data
 
     def pixel_to_physical(self, px, py):
-        """Convert a pixel location to physical location
-        """
+        """Convert a pixel location to physical location"""
         xx, yy = np.meshgrid(self.x, self.y)
         return xx[px, py], yy[px, py]
 
     def physical_to_pixel(self, x, y):
-        """Convert physical location to a pixel location
-        """
+        """Convert physical location to a pixel location"""
         px = np.argmin(np.abs(self.x - x))
         py = np.argmin(np.abs(self.y - y))
         return px, py
@@ -101,10 +96,16 @@ class ImageData:
         float
             xpixels/ypixels
         """
-        return self._data.shape[0]/self._data.shape[1]
+        return self._data.shape[0] / self._data.shape[1]
 
-    def show(self, title=None, color='gray', frame=True,
-             figsize=(6, 4), colorbar=False):
+    def show(
+        self,
+        title=None,
+        color="gray",
+        frame=True,
+        figsize=(6, 4),
+        colorbar=False,
+    ):
         """Display the image
 
         Parameters
@@ -132,7 +133,7 @@ class ImageData:
             extent = None
 
         implot = ax.imshow(
-            self._data, aspect='auto', extent=extent, origin="lower"
+            self._data, aspect="auto", extent=extent, origin="lower"
         )
         implot.set_cmap(color)
 
@@ -145,8 +146,7 @@ class ImageData:
 
 
 class SpectrogramData(ImageData):
-    """Extension of ImageData, specific to displaying a spectrogram
-    """
+    """Extension of ImageData, specific to displaying a spectrogram"""
 
     def __init__(self, spec=None, wavenumbers=None, x=None, *args, **kwargs):
         if spec is not None:
@@ -188,7 +188,7 @@ class SpectrogramData(ImageData):
         """
         return sorted(self.k)
 
-    def show(self, title, color='hot', figsize=(6, 4), frame=True):
+    def show(self, title, color="hot", figsize=(6, 4), frame=True):
 
         fig = plt.figure(title, figsize=figsize)
         fig.set_tight_layout(True)
@@ -203,7 +203,7 @@ class SpectrogramData(ImageData):
             extent = None
 
         implot = ax.imshow(
-            self.pdata, aspect='auto', extent=extent, origin="lower"
+            self.pdata, aspect="auto", extent=extent, origin="lower"
         )
         implot.set_cmap(color)
         plt.ylim(-0.1, 0.1)
@@ -236,7 +236,7 @@ class IndexSelector:
     sel = IndexSelector(ax, line=line)
     """
 
-    def __init__(self, line, color='g'):
+    def __init__(self, line, color="g"):
         """
         Parameters
         ----------
@@ -259,7 +259,7 @@ class IndexSelector:
 
     def _on_pick(self, event):
         """When there is a mouse click, record the location of the click, and draw
-            a line.
+        a line.
         """
         try:
             self._cursor_index = event.ind[0]
@@ -270,36 +270,31 @@ class IndexSelector:
 
     def _key_press(self, event):
         sys.stdout.flush()
-        if event.key == 'return' or 'enter':
+        if event.key == "return" or "enter":
             self.disconnect()
 
     def remove_line(self):
-        """Remove the vertical line if it's there
-        """
+        """Remove the vertical line if it's there"""
         if self._line:
             self._line.remove()
 
-    def draw(self, location, color='g'):
-        """Draw a line on the graph
-        """
+    def draw(self, location, color="g"):
+        """Draw a line on the graph"""
         self.remove_line()
         self._line = self._ax.axvline(location, color=color)
         plt.draw()
 
     def disconnect(self):
-        """Return true of successful disconnect
-        """
+        """Return true of successful disconnect"""
         self._ax.figure.canvas.mpl_disconnect(self.cidclick)
         self._ax.figure.canvas.mpl_disconnect(self.cidkey)
 
     def get_index(self):
-        """return the index of the line
-        """
+        """return the index of the line"""
         return self._cursor_index
 
     def get_xdata(self):
-        """return the xdata of the pick event
-        """
+        """return the xdata of the pick event"""
         return self.xdata[self.get_index()]
 
 
@@ -311,7 +306,7 @@ class DataSelector1D(IndexSelector):
     def __init__(self, line):
         self.line = line
         self.starting_cursor = True
-        super().__init__(self.line, color='g')
+        super().__init__(self.line, color="g")
 
     def _key_press(self, event):
         """if enter is pressed, move to next cursor.
@@ -320,15 +315,14 @@ class DataSelector1D(IndexSelector):
         if self.starting_cursor is True:
             self.starting_index = self.get_index()
             self.disconnect()
-            super().__init__(self.line, color='r')
+            super().__init__(self.line, color="r")
             self.starting_cursor = False
         else:
             self.ending_index = self.get_index()
             self.disconnect()
 
     def get_indices(self):
-        """return the starting and ending indices to the user
-        """
+        """return the starting and ending indices to the user"""
         return self.starting_index, self.ending_index
 
     def get_xdata_pts(self):
@@ -372,7 +366,7 @@ class DataSelector2D:
         height of rectangle
     """
 
-    def __init__(self, img, ax=None, color='r'):
+    def __init__(self, img, ax=None, color="r"):
         if not ax:
             self._ax = plt.gca()
         else:
@@ -441,8 +435,7 @@ class DataSelector2D:
             self._draw_rec()
 
     def _draw_rec(self):
-        """Render the Rectangle to the figure
-        """
+        """Render the Rectangle to the figure"""
         # Remove existing rectangle
         if self._rec is not None:
             self._rec.remove()
@@ -454,7 +447,7 @@ class DataSelector2D:
             self.height,
             fill=False,
             linewidth=1.5,
-            color=self._color
+            color=self._color,
         )
 
         # if the user is not selecting from the bottom left to upper right,
@@ -515,26 +508,25 @@ class DataSelector2D:
 
         # get the image back from the axis
         working_image = ImageData(
-            self.img.data[self.str_ij[1]:self.end_ij[1],
-                          self.str_ij[0]:self.end_ij[0]]
+            self.img.data[
+                self.str_ij[1] : self.end_ij[1], self.str_ij[0] : self.end_ij[0]
+            ]
         )
         working_image.set_dimensions(xmin=xmin, xmax=xmax, ymin=ymin, ymax=ymax)
 
         return working_image
 
     def get_ax(self):
-        """Return the current axes being operated on
-        """
+        """Return the current axes being operated on"""
         return self._ax
 
     def dump_params(self):
-        """Dump out parameters of selector
-        """
+        """Dump out parameters of selector"""
         return {
             "str_ij": self.str_ij,
             "end_ij": self.end_ij,
             "str_xy": self.str_xy,
-            "end_xy": self.end_xy
+            "end_xy": self.end_xy,
         }
 
 
@@ -547,14 +539,9 @@ class LockedSelector(DataSelector2D):
     """
 
     def __init__(
-        self,
-        img,
-        lock_start=None,
-        lock_width=None,
-        lock_height=None,
-        **kwargs
+        self, img, lock_start=None, lock_width=None, lock_height=None, **kwargs
     ):
-        super().__init__(img, color='g', **kwargs)
+        super().__init__(img, color="g", **kwargs)
 
         self.lock_start = lock_start
         self.lock_width = lock_width
@@ -611,12 +598,11 @@ class LockedSelector(DataSelector2D):
             return super().height
 
     def force_return(self):
-        """return a selection without user input
-        """
+        """return a selection without user input"""
         self.str_xy = self.lock_start
-        self.end_xy = self.str_xy + np.array([
-            self.lock_width, self.lock_height
-        ])
+        self.end_xy = self.str_xy + np.array(
+            [self.lock_width, self.lock_height]
+        )
 
         super().disconnect()
         return super().data()
@@ -655,10 +641,10 @@ def prompt_for_path(path=None):
         print("Drag and drop location into command prompt")
         path = input("path > ")
 
-    print('')  # new line for spacing
+    print("")  # new line for spacing
 
-    if os.name == 'posix':
-        return path.strip().replace('\\', '')
+    if os.name == "posix":
+        return path.strip().replace("\\", "")
     else:
         print("Might not work on Windows")
         return path
@@ -699,7 +685,7 @@ def load_image(path, xmin, xmax, ymin, ymax, show=True):
     img = ImageData(img_array)
     img.set_dimensions(xmin=xmin, xmax=xmax, ymin=ymin, ymax=ymax)
     if show:
-        img.show('Raw Data', figsize=(6, 6/img.aspect))
+        img.show("Raw Data", figsize=(6, 6 / img.aspect))
 
     return img
 
@@ -740,7 +726,7 @@ def show_averaged_fft(ref_spec):
     """
     plt.figure("Reference frequencies", figsize=(5, 3))
     avg_ref_spec = np.average(ref_spec.pdata, axis=1)
-    l, = plt.plot(ref_spec.pwavenum, avg_ref_spec, picker=5)
+    (l,) = plt.plot(ref_spec.pwavenum, avg_ref_spec, picker=5)
     plt.xlabel("k")
     plt.xlim(0, 0.2)
     plt.draw()
@@ -748,8 +734,9 @@ def show_averaged_fft(ref_spec):
     return l
 
 
-def filter_spectrogram(spec, ref_spec=None,
-                       str_frequency=None, end_frequency=None):
+def filter_spectrogram(
+    spec, ref_spec=None, str_frequency=None, end_frequency=None
+):
     """Remove unwanted frequencies by setting values in the spectrogram to 0
 
     Parameters
@@ -838,7 +825,7 @@ def get_phase(img, iimg):
     ImageData
         wrapped phase image
     """
-    phase = np.arctan(iimg.data/img.data)
+    phase = np.arctan(iimg.data / img.data)
     phase = ImageData(phase)
     phase.copy_dimensions(img)
 
@@ -879,18 +866,9 @@ def vpf_thru_unshocked_window(vpf):
 
     """
     windows = [
-        {
-            "material": "None",
-            "correction": 0
-        },
-        {
-            "material": "LiF",
-            "correction": 0
-        },
-        {
-            "material": "CH",
-            "correction": 1.57
-        },
+        {"material": "None", "correction": 0},
+        {"material": "LiF", "correction": 0},
+        {"material": "CH", "correction": 1.57},
     ]
 
     print("Window material? \n")
@@ -899,7 +877,7 @@ def vpf_thru_unshocked_window(vpf):
     print("\t[{}]{:_>20}".format(i + 1, "custom"))
 
     choice = int(input("> "))
-    vpf = vpf/(1 + windows[choice]["correction"])
+    vpf = vpf / (1 + windows[choice]["correction"])
 
     return vpf
 
@@ -930,9 +908,9 @@ def get_velocity_map(img, ref, vpf):
 
     # find the phase change of each spatial point relative to the reference
     # phase, at that same spatial point
-    rel_phase = wrapped_phase - np.mean(wrapped_phase[..., :avg_to],
-                                        axis=1,
-                                        keepdims=True)
+    rel_phase = wrapped_phase - np.mean(
+        wrapped_phase[..., :avg_to], axis=1, keepdims=True
+    )
 
     dif = np.diff(rel_phase, axis=1)
     dif[np.where(dif > 1.5)] -= np.pi
@@ -941,21 +919,20 @@ def get_velocity_map(img, ref, vpf):
     unwrapped_phase = np.cumsum(dif, axis=1)
 
     # Generate velocity image based on VPF
-    velocity_img = ImageData(unwrapped_phase*vpf/(2*np.pi))
+    velocity_img = ImageData(unwrapped_phase * vpf / (2 * np.pi))
     velocity_img.copy_dimensions(img)
 
     return velocity_img
 
 
 def smooth(velocity_map):
-    """Smooth the image in the spatial direction
-    """
+    """Smooth the image in the spatial direction"""
     a = savgol_filter(velocity_map.data, window_length=201, polyorder=2, axis=0)
     velocity_map._data = a
     return velocity_map
 
 
-def get_velocity(velocity_map, ax, lineout_height=5.):
+def get_velocity(velocity_map, ax, lineout_height=5.0):
     """Take a lineout of the velocity map
 
     let the user select a section of the velocity map.
@@ -1012,8 +989,7 @@ def plot_velocity(time, velocity, picker=False):
 
 
 def add_fringe_shift(time, velocity, vpf):
-    """add a full fringe shift to user selected point
-    """
+    """add a full fringe shift to user selected point"""
     ax = plt.gca()
     line = ax.lines[0]
 
@@ -1031,10 +1007,10 @@ def add_fringe_shift(time, velocity, vpf):
     print("Number of jumps?")
     mult_factor = float(input())
 
-    if choice[0] == 'u':
-        velocity[i2:] += (mult_factor*vpf)  # + delta_v)
+    if choice[0] == "u":
+        velocity[i2:] += mult_factor * vpf  # + delta_v)
     else:
-        velocity[i2:] -= (mult_factor*vpf)  # + delta_v)
+        velocity[i2:] -= mult_factor * vpf  # + delta_v)
 
     delete_i = np.arange(i1, i2)
     velocity = np.delete(velocity, delete_i)
