@@ -53,3 +53,22 @@ line-length = 80
 [tool.ruff.lint]
 # pycodestyle errors and warnings plus pyflakes: the checks flake8 ran
 select = ["E", "F", "W"]
+
+[tool.ruff.lint.per-file-ignores]
+# Findings in code that open PR #5 rewrites. Editing those lines here would
+# conflict with it, so remove these ignores and fix what remains once #5 lands.
+"src/line_visar/core.py" = [
+    "E501",  # IndexSelector._on_pick docstring, add_fringe_shift comment (#5)
+    "F841",  # delta_v in add_fringe_shift, which #5 deletes
+]
+"src/line_visar/interactive.py" = [
+    "F841",  # streak_cam in analyze(), whose body #5 edits
+]
+
+[[tool.ty.overrides]]
+# Findings in code that open PR #5 rewrites; remove once #5 lands
+include = ["src/line_visar/core.py"]
+
+[tool.ty.overrides.rules]
+redundant-condition = "ignore"  # IndexSelector._key_press, which #5 fixes
+unsupported-operator = "ignore"  # vpf_thru_unshocked_window, which #5 deletes
