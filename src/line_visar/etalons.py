@@ -1,5 +1,6 @@
 import numpy as np
 import json
+from importlib.resources import files
 
 WAVELENGTH = 532.0*1e-3  # um
 BEAM_ANGLE = 4.1
@@ -156,7 +157,7 @@ def dump_all_to_file(etalons):
 
 if __name__ == "__main__":
 
-    with open("etalon_conf.json") as f:
+    with files("line_visar").joinpath("etalon_conf.json").open() as f:
         etalons = json.load(f, object_hook=json_to_etalon)
 
     for etalon in etalons:

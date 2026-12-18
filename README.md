@@ -7,12 +7,27 @@
 
 For a discussion of the theory, please visit [my blog post](http://www.bdhammel.com/line-visar-analysis/)
 
+## Install
+
+From a clone of this repository, install the `line_visar` package and IPython with [uv](https://docs.astral.sh/uv/):
+
+~~~bash
+uv sync
+uv run ipython
+~~~
+
+or with pip, into the current environment:
+
+~~~bash
+pip install . ipython
+~~~
+
 ## Analysis
 
-Run the analysis script in an iPython terminal. Click-and-drag the image (png format) in the terminal.
+Run the analysis in an iPython terminal. Click-and-drag the image (png format) in the terminal.
 
 ~~~python
->>> %run visar_analysis.py
+>>> %run -m line_visar.interactive
 >>> time, velocity, analysis_params = analyze()
 
 Load png Streak image
@@ -36,7 +51,7 @@ A new window will open for you to select the fringe-spacing frequency of interes
 
 ### Pick Etalon
 
-A menu will prompt you to choose the VPF. The VPFs listed in this menu are determind my the JSON config file `etalon_conf.json`.
+A menu will prompt you to choose the VPF. The VPFs listed in this menu are determind my the JSON config file `src/line_visar/etalon_conf.json`.
 
 ~~~bash
 Pick an etalon thickness:
@@ -101,6 +116,9 @@ Building simulated data from a velocity profile.
 ## Simple Example
 
 ~~~python
+import matplotlib.pyplot as plt
+from line_visar.simulate import Etalon, Interferometer, Ray, Target
+
 target = Target(velocity_equation="step")
     
 ray = Ray(pulse_length=10)

@@ -1,6 +1,7 @@
 import os
 import pickle
 import json
+from importlib.resources import files
 
 import matplotlib.pyplot as plt
 
@@ -107,12 +108,12 @@ def analyze():
         "lineout_selection": ()
     }
 
-    with open("streak_camera_conf.json") as f:
+    with files("line_visar").joinpath("streak_camera_conf.json").open() as f:
         j = json.load(f)
         streak_cam = core.StreakCamera(j["sweep_speed"], j["slit_width"])
         del j
 
-    with open("etalon_conf.json") as f:
+    with files("line_visar").joinpath("etalon_conf.json").open() as f:
         etalons = json.load(f, object_hook=json_to_etalon)
 
     # Load the raw data
