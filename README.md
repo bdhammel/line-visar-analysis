@@ -1,6 +1,6 @@
 
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.2578671.svg)](https://doi.org/10.5281/zenodo.2578671)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.2578670.svg)](https://doi.org/10.5281/zenodo.2578670)
 
 
 # VISAR Scripts
@@ -236,15 +236,22 @@ reference_shot(save=False, noise=False)
 ![](./media/ref.png)
 
 ## Cite this work
+
+Zenodo archives each GitHub release under its own DOI. The DOI below always
+resolves to the latest release, and its Zenodo page lists the DOI of every
+release, so cite the DOI of the release you used where you can. The first
+release, v1.0 (2019), is
+[10.5281/zenodo.2578671](https://doi.org/10.5281/zenodo.2578671). GitHub's
+"Cite this repository" button gives the same citation from `CITATION.cff`.
+
 ```
-@misc{https://doi.org/10.5281/zenodo.2578671,
-  doi = {10.5281/zenodo.2578671},
-  url = {https://zenodo.org/record/2578671},
-  author = {Hammel,  Ben},
-  title = {bdhammel/line-visar-analysis: Initial release},
-  publisher = {Zenodo},
-  year = {2019}
+@misc{hammel_line_visar_analysis,
+  doi = {10.5281/zenodo.2578670},
+  url = {https://doi.org/10.5281/zenodo.2578670},
+  author = {Hammel, Ben},
+  title = {bdhammel/line-visar-analysis},
+  publisher = {Zenodo}
 }
 ```
 
-B. Hammel. bdhammel/line-visar-analysis: Initial release, 2019.
+B. Hammel. bdhammel/line-visar-analysis. Zenodo. https://doi.org/10.5281/zenodo.2578670

@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software, please cite it as below. This DOI always resolves
+  to the latest release; Zenodo lists the DOI of each release.
+type: software
+title: bdhammel/line-visar-analysis
+abstract: Analyze and simulate line-imaging VISAR streak camera data.
+authors:
+  - family-names: Hammel
+    given-names: Ben
+doi: 10.5281/zenodo.2578670
+repository-code: https://github.com/bdhammel/line-visar-analysis
+license: MIT

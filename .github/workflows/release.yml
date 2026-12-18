@@ -1,0 +1,81 @@
+# Build the sdist and wheel, and on a version tag publish them as a GitHub
+# release. Zenodo's GitHub integration archives each published release under
+# a new version DOI.
+#
+#   push of a v* tag:   build, check the version against the tag, release
+#   workflow_dispatch:  dry run; build and upload dist/ as an artifact only
+#   pull_request:       the same build, for changes that affect it
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - pyproject.toml
+      - uv.lock
+      - "src/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build sdist and wheel
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # hatch-vcs takes the version from the latest tag. A shallow clone
+          # has no tags and silently builds as 0.1.dev1+g<sha>.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Build
+        run: uv build
+
+      - name: Check the built version against the tag
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          expected="${TAG#v}"
+          built=$(unzip -p dist/*.whl '*.dist-info/METADATA' | sed -n 's/^Version: //p')
+          echo "Tag $TAG, built version $built"
+          ls dist
+          if [ "$built" != "$expected" ] || [ ! -f "dist/line_visar-$built.tar.gz" ]; then
+            echo "::error::The build is version '$built', but tag $TAG needs '$expected'"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    name: Create the GitHub release
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
+      - name: Create the release with the sdist and wheel attached
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/* --title "$TAG" --generate-notes --verify-tag
