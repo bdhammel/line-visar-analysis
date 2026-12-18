@@ -15,12 +15,12 @@ indexies_of_refraction = {"fused_silica": 1.4585, "bk7": 1.5195}
 class Etalon:
     _delta = 0  # 0.0318
 
-    def __init__(self, thickness: "mm", n):
-        self.thickness = thickness * 1e3  # convert to um
+    def __init__(self, thickness: float, n):
+        self.thickness = thickness * 1e3  # convert mm to um
         self._n = n
 
     @property
-    def vpf(self) -> "km/s":
+    def vpf(self) -> float:
         """Return velocity per fringe shift due to etalon
 
         units of um/ns (or km/s)
@@ -28,9 +28,9 @@ class Etalon:
         return WAVELENGTH / (2.0 * self.tau * (1.0 + self._delta))
 
     @property
-    def tau(self) -> "ns":
+    def tau(self) -> float:
         """Time delay of etalon
-        time delay of a double pass through the etalon
+        time delay of a double pass through the etalon, in ns
         """
         return 2.0 * self.thickness / c * (self._n - 1 / self._n)
 
@@ -38,7 +38,7 @@ class Etalon:
     def index_of_refraction(self):
         return self._n
 
-    def find_offset(self) -> "mm":
+    def find_offset(self) -> float:
         """Amount to move mirror in interferometer to account for shift in focal
         plane due to etalon
 
