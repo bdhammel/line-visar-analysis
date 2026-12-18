@@ -121,7 +121,7 @@ class ImageData:
         """
 
         fig = plt.figure(title, figsize=figsize)
-        fig.set_tight_layout(True)
+        fig.set_layout_engine("tight")
         ax = fig.add_subplot(111)
 
         if frame:
@@ -149,7 +149,13 @@ class SpectrogramData(ImageData):
     """Extension of ImageData, specific to displaying a spectrogram"""
 
     def __init__(self, spec=None, wavenumbers=None, x=None, *args, **kwargs):
+        """Hold a spectrogram, or start empty for apply_fft to fill
+
+        A spectrogram passed as spec needs its wavenumbers and time axis x.
+        """
         if spec is not None:
+            if wavenumbers is None or x is None:
+                raise ValueError("spec needs its wavenumbers and x")
             self.k = wavenumbers
             self.x = x
             super().__init__(spec, *args, **kwargs)
@@ -188,10 +194,17 @@ class SpectrogramData(ImageData):
         """
         return sorted(self.k)
 
-    def show(self, title, color="hot", figsize=(6, 4), frame=True):
-
+    def show(
+        self,
+        title=None,
+        color="hot",
+        frame=True,
+        figsize=(6, 4),
+        colorbar=False,
+    ):
+        """Display the spectrogram; takes the arguments of ImageData.show"""
         fig = plt.figure(title, figsize=figsize)
-        fig.set_tight_layout(True)
+        fig.set_layout_engine("tight")
         ax = fig.add_subplot(111)
 
         if frame:
@@ -207,6 +220,9 @@ class SpectrogramData(ImageData):
         )
         implot.set_cmap(color)
         plt.ylim(-0.1, 0.1)
+
+        if colorbar:
+            fig.colorbar(implot)
 
         plt.draw()
 
@@ -444,7 +460,7 @@ class DataSelector2D:
 
         # generate new rectangle corresponding to new location of the mouse
         self._rec = plt.Rectangle(
-            self.str_xy,
+            tuple(self.str_xy),
             self.width,
             self.height,
             fill=False,
