@@ -1024,16 +1024,3 @@ def add_fringe_shift(time, velocity, vpf):
     plot_velocity(time, velocity, picker=True)
 
     return time, velocity
-
-
-def subtract_background(ANALYSIS_PARAMS):
-    print("\nLoad background streak image")
-    path = prompt_for_path()
-    ANALYSIS_PARAMS["background_file"] = path
-    raw_background = load_image(path, *ANALYSIS_PARAMS["streak_dims"])
-    cropped_data = None
-    spec = SpectrogramData()
-    spec.apply_fft(cropped_data)
-    ref_data = None
-    ref_spec = SpectrogramData()
-    ref_spec.apply_fft(ref_data)
