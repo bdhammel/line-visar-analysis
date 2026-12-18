@@ -121,7 +121,7 @@ class ImageData:
         """
 
         fig = plt.figure(title, figsize=figsize)
-        fig.set_tight_layout(True)
+        fig.set_layout_engine("tight")
         ax = fig.add_subplot(111)
 
         if frame:
@@ -149,7 +149,13 @@ class SpectrogramData(ImageData):
     """Extension of ImageData, specific to displaying a spectrogram"""
 
     def __init__(self, spec=None, wavenumbers=None, x=None, *args, **kwargs):
+        """Hold a spectrogram, or start empty for apply_fft to fill
+
+        A spectrogram passed as spec needs its wavenumbers and time axis x.
+        """
         if spec is not None:
+            if wavenumbers is None or x is None:
+                raise ValueError("spec needs its wavenumbers and x")
             self.k = wavenumbers
             self.x = x
             super().__init__(spec, *args, **kwargs)
@@ -188,10 +194,17 @@ class SpectrogramData(ImageData):
         """
         return sorted(self.k)
 
-    def show(self, title, color="hot", figsize=(6, 4), frame=True):
-
+    def show(
+        self,
+        title=None,
+        color="hot",
+        frame=True,
+        figsize=(6, 4),
+        colorbar=False,
+    ):
+        """Display the spectrogram; takes the arguments of ImageData.show"""
         fig = plt.figure(title, figsize=figsize)
-        fig.set_tight_layout(True)
+        fig.set_layout_engine("tight")
         ax = fig.add_subplot(111)
 
         if frame:
@@ -207,6 +220,9 @@ class SpectrogramData(ImageData):
         )
         implot.set_cmap(color)
         plt.ylim(-0.1, 0.1)
+
+        if colorbar:
+            fig.colorbar(implot)
 
         plt.draw()
 
@@ -329,7 +345,8 @@ class DataSelector1D(IndexSelector):
         """Return the x data points at the selected locations
         Returns
         -------
-        (float, float) : x1, x2 data points at locations of cursor 1 and cursor 2
+        (float, float) : x1, x2 data points at locations of cursor 1 and
+            cursor 2
         """
         idx = self.get_indices()
         return self.xdata[list(idx)]
@@ -419,7 +436,8 @@ class DataSelector2D:
     def _mouse_press(self, event):
         """Activate on mouse press event
 
-        Record the starting place of the rectangle, enable the rectangle to be 'drawn'
+        Record the starting place of the rectangle, enable the rectangle to be
+        'drawn'
         """
         self.str_xy = np.array([event.xdata, event.ydata])
         self._draw = True
@@ -442,7 +460,7 @@ class DataSelector2D:
 
         # generate new rectangle corresponding to new location of the mouse
         self._rec = plt.Rectangle(
-            self.str_xy,
+            tuple(self.str_xy),
             self.width,
             self.height,
             fill=False,
@@ -493,7 +511,8 @@ class DataSelector2D:
     def data(self):
         """return the data enclosed by the rectangle
 
-        TODO: Check how xmin and xmax are being passed to the next image data object
+        TODO: Check how xmin and xmax are being passed to the next image data
+        object
 
         Returns
         -------
@@ -621,8 +640,8 @@ def get_wavenumber(y, N):
 def prompt_for_path(path=None):
     """Ask user to submit path to the desired directory or file
 
-    Prompts user to drag and drop file or directory into the terminal window, this
-        path is 'cleaned' and returned so that the desired object can be found
+    Prompts user to drag and drop file or directory into the terminal window,
+    this path is 'cleaned' and returned so that the desired object can be found
 
     Parameters
     ----------
@@ -726,12 +745,12 @@ def show_averaged_fft(ref_spec):
     """
     plt.figure("Reference frequencies", figsize=(5, 3))
     avg_ref_spec = np.average(ref_spec.pdata, axis=1)
-    (l,) = plt.plot(ref_spec.pwavenum, avg_ref_spec, picker=5)
+    (line,) = plt.plot(ref_spec.pwavenum, avg_ref_spec, picker=5)
     plt.xlabel("k")
     plt.xlim(0, 0.2)
     plt.draw()
     plt.tight_layout()
-    return l
+    return line
 
 
 def filter_spectrogram(
@@ -763,8 +782,8 @@ def filter_spectrogram(
 
         str_frequency, end_frequency = index_selector.get_xdata_pts()
 
-    # Get all of the indices of the wave number array between the points selected
-    # by the user
+    # Get all of the indices of the wave number array between the points
+    # selected by the user
     filtered_spec = np.copy(spec.data)
     filter_indices = np.where(
         (spec.k < str_frequency) | (spec.k > end_frequency)
@@ -1021,16 +1040,3 @@ def add_fringe_shift(time, velocity, vpf):
     plot_velocity(time, velocity, picker=True)
 
     return time, velocity
-
-
-def subtract_background(ANALYSIS_PARAMS):
-    print("\nLoad background streak image")
-    path = prompt_for_path()
-    ANALYSIS_PARAMS["background_file"] = path
-    raw_background = load_image(path, *ANALYSIS_PARAMS["streak_dims"])
-    cropped_data = None
-    spec = SpectrogramData()
-    spec.apply_fft(cropped_data)
-    ref_data = None
-    ref_spec = SpectrogramData()
-    ref_spec.apply_fft(ref_data)

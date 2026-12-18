@@ -94,7 +94,7 @@ def test_readme_example_fringes_match_analytic_values(sweep):
     after = np.searchsorted(t, 5.0)
 
     spectrum = np.abs(np.fft.rfft(sweep[:, before] - sweep[:, before].mean()))
-    assert spectrum.argmax() == round(100 / (2 * np.pi))
+    assert np.argmax(spectrum) == round(100 / (2 * np.pi))
 
     # A 1 km/s jump seen with a VPF of 2 km/s shifts the fringes by
     # 1/2 = 0.5 fringe.

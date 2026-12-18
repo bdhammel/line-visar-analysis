@@ -29,7 +29,10 @@ def _to_uint8(im):
 
 class Ray:
     def __init__(
-        self, lambda0: "um" = 0.532, pulse_length: "ns" = 10, radius: "um" = 100
+        self,
+        lambda0: float = 0.532,
+        pulse_length: float = 10,
+        radius: float = 100,
     ):
         """
         Parameters
@@ -37,9 +40,9 @@ class Ray:
         lambda_: flaot
             wave length of the light in um
         pulse_length : float
-            time in us
+            time in ns
         radius : float
-            radius of the beam
+            radius of the beam in um
         """
         self.radius = radius
         self.lambda0 = lambda0
@@ -138,21 +141,27 @@ class Target:
         return _interp2d(self._t, self._y, self._vv)
 
     @staticmethod
-    def sigmoid(t: "ns", y: "um", max_velocity: "um/ns" = 5):
-        """A velocity profile that follows a sigmoid like shape"""
+    def sigmoid(t, y, max_velocity: float = 5):
+        """A velocity profile that follows a sigmoid like shape
+
+        t is the time in ns and max_velocity is in um/ns (km/s).
+        """
         return max_velocity * np.exp(-(y**4)) / (1 + np.exp(-5 * (t - 3)))
 
     @staticmethod
-    def step(t: "ns", y: "um", max_velocity: "um/ns" = 1):
-        """A discontinuous jump velocity profile"""
+    def step(t, y, max_velocity: float = 1):
+        """A discontinuous jump velocity profile
+
+        t is the time in ns and max_velocity is in um/ns (km/s).
+        """
         assert t.shape == y.shape
         v = np.zeros_like(t)
         v[t > 3] = max_velocity
         return v
 
     @staticmethod
-    def stationary(t: "ns", y: "um"):
-        """A static target, not moving"""
+    def stationary(t, y):
+        """A static target, not moving; t is the time in ns"""
         return np.zeros_like(t)
 
     def reflect_off_target(self, ray):
@@ -192,13 +201,13 @@ class Target:
 
 
 class Etalon:
-    def __init__(self, thickness: "mm", n):
+    def __init__(self, thickness: float, n):
         """Initial an etalon object
 
         Parameters
         -----------
-        d : float
-            thickness of the etalon
+        thickness : float
+            thickness of the etalon in um, as tau uses c in um/ns
         n : float
             ndex of refraction of the etalon
         """
@@ -206,23 +215,27 @@ class Etalon:
         self._d = thickness
 
     @property
-    def tau(self) -> "ns":
+    def tau(self) -> float:
+        """Time delay of the etalon in ns"""
         return 2 * self._d / c * (self._n - 1 / self._n)
 
     def VPF(self, lambda0=0.532):
         return lambda0 / (2 * self.tau)
 
-    def set_VPF(self, VPF, lambda0: "um"):
+    def set_VPF(self, VPF, lambda0: float):
+        """Change the thickness to give a velocity per fringe VPF, in km/s, at
+        the wavelength lambda0, in um
+        """
         tau = lambda0 / (2 * VPF)
         self.set_tau(tau)
 
-    def set_tau(self, tau: "ns"):
-        """Change the thickness of the etalon to match a"""
+    def set_tau(self, tau: float):
+        """Change the thickness of the etalon to match a time delay tau in ns"""
         self._d = c * tau / (2 * (self._n - 1 / self._n))
 
 
 class Interferometer:
-    def __init__(self, etalon, tau: "ns" = 0.1):
+    def __init__(self, etalon, tau: float = 0.1):
         """
 
         Parameters
@@ -230,7 +243,7 @@ class Interferometer:
         etalon : Etalon
             the etalon used in the interferometer, provides VPF
         tau : float
-            the time resolution of the streak camera, determined by the
+            the time resolution of the streak camera in ns, determined by the
             width of the streak slit
         """
         self.etalon = etalon
@@ -313,14 +326,16 @@ class Interferometer:
         seed : int or None (optional)
             seed for the noise, for a reproducible image
         """
-        I = self._interfear_ray(ray)
-        I = self._convolve_streak_slit(I, ray.pulse_length)
+        intensity = self._interfear_ray(ray)
+        intensity = self._convolve_streak_slit(intensity, ray.pulse_length)
         if noise:
-            I = self._add_noise(I, noise_level=noise_level, seed=seed)
-        return I
+            intensity = self._add_noise(
+                intensity, noise_level=noise_level, seed=seed
+            )
+        return intensity
 
 
-def spatial_var_step(a: "angle", t: "ns", y: "um", max_velocity: "um/ns" = 1):
+def spatial_var_step(a, t, y, max_velocity: float = 1):
     """A velocity step-profile which varies linearly in space
 
     Parameters
@@ -332,7 +347,7 @@ def spatial_var_step(a: "angle", t: "ns", y: "um", max_velocity: "um/ns" = 1):
     y : float
         the spatial location at which to evaluate the velocity
     max_velocity : float
-        the maximum velocity of the shock
+        the maximum velocity of the shock in um/ns (km/s)
 
     Returns
     -------
@@ -344,7 +359,7 @@ def spatial_var_step(a: "angle", t: "ns", y: "um", max_velocity: "um/ns" = 1):
     return v
 
 
-def sin_step(freq, amp, t: "ns", y: "um", max_velocity: "um/ns" = 1):
+def sin_step(freq, amp, t, y, max_velocity: float = 1):
     """A sinusoidally varying velocity profile in space
 
     Parameters
@@ -358,7 +373,7 @@ def sin_step(freq, amp, t: "ns", y: "um", max_velocity: "um/ns" = 1):
     y : float
         the spatial location at which to evaluate the velocity
     max_velocity : float
-        the maximum velocity of the shock
+        the maximum velocity of the shock in um/ns (km/s)
 
     Returns
     -------
@@ -409,7 +424,9 @@ def reference_shot(save=False, noise=False):
 if __name__ == "__main__":
     plt.close("all")
 
-    velocity_equation = lambda t, y: sin_step(20, 0.5, t, y, max_velocity=1)
+    def velocity_equation(t, y):
+        return sin_step(20, 0.5, t, y, max_velocity=1)
+
     etalon = Etalon(1, 1.5195)
     etalon.set_VPF(2.0, lambda0=0.532)
 
