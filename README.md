@@ -120,18 +120,18 @@ import matplotlib.pyplot as plt
 from line_visar.simulate import Etalon, Interferometer, Ray, Target
 
 target = Target(velocity_equation="step")
-    
+
 ray = Ray(pulse_length=10)
 ray = target.reflect_off_target(ray)
-    
+
 etalon = Etalon(1, 1.5195)
-etalon.set_VPF(2., lambda0=.532)
+etalon.set_VPF(2.0, lambda0=0.532)
 interferometer = Interferometer(etalon=etalon)
-    
+
 sweep = interferometer.output(ray, target)
 
 plt.figure()
-plt.imshow(sweep, aspect='auto', cmap="gray", extent=(0, 10, -2, 2))
+plt.imshow(sweep, aspect="auto", cmap="gray", extent=(0, 10, -2, 2))
 plt.xlabel("Time [ns]")
 ~~~
 
@@ -168,7 +168,7 @@ User-defined velocity profiles can be loaded. An example of how this is done is 
 In this case, a callable function is defined, which must except a time value, and a spatial location. If the user defined function requires more arguments, this can be simplified with use of a `lambda` function. e.g.
 
 ~~~python
-velocity_equation = lambda t, y : sin_step(20, .5, t, y, max_velocity=1)
+velocity_equation = lambda t, y: sin_step(20, 0.5, t, y, max_velocity=1)
 ~~~
 
 the function is then loaded into the target during the initialization of the target instance.
@@ -196,7 +196,7 @@ etalon = Etalon(thickness=1, n=1.5195)
 If you would like to explicitly set the VPF instead, this can be done with the helper function `set_VPF`, this then chanced the etalon thickness:
 
 ~~~python
-etalon.set_VPF(2, labda0=.532)
+etalon.set_VPF(2, labda0=0.532)
 ~~~ 
 
 Similarly, this can be done with the etalon tau (temporal delay, in ns), `set_tau`
@@ -230,10 +230,7 @@ sweep = interferometer.output(ray, target, noise=False)
 A helper function is included to quickly generate a reference shot. This just generates the output from a stationary target.
 
 ~~~python
-reference_shot(
-    save=False,
-    noise=False
-)
+reference_shot(save=False, noise=False)
 ~~~
 
 ![](./media/ref.png)

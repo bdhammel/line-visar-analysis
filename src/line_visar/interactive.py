@@ -11,14 +11,16 @@ from line_visar.etalons import json_to_etalon
 
 def image_from_selector_params(data, params):
     image = core.ImageData(
-        data.data[params["str_ij"][1]:params["end_ij"][1],
-                  params["str_ij"][0]:params["end_ij"][0]]
+        data.data[
+            params["str_ij"][1] : params["end_ij"][1],
+            params["str_ij"][0] : params["end_ij"][0],
+        ]
     )
     image.set_dimensions(
         xmin=params["str_xy"][0],
         xmax=params["end_xy"][0],
         ymin=params["str_xy"][1],
-        ymax=params["end_xy"][1]
+        ymax=params["end_xy"][1],
     )
     return image
 
@@ -33,7 +35,7 @@ def automated_anaysis(params, raw_data=None):
             xmax=streak_dims["xmax"],
             ymin=streak_dims["ymin"],
             ymax=streak_dims["ymax"],
-            show=False
+            show=False,
         )
 
     print("...Cropping data")
@@ -84,18 +86,18 @@ def save_parameters(params, name=None):
     if name is None:
         name = os.path.splitext(params["file"])[0]
 
-    with open('{}.p'.format(name), 'wb') as fp:
+    with open("{}.p".format(name), "wb") as fp:
         pickle.dump(params, fp)
 
 
 def load_parameters(path):
-    with open(path, 'rb') as fp:
+    with open(path, "rb") as fp:
         params = pickle.load(fp)
     return params
 
 
 def analyze():
-    plt.close('all')
+    plt.close("all")
 
     ANALYSIS_PARAMS = {
         "file": None,
@@ -105,7 +107,7 @@ def analyze():
         "freq_selection": (),
         "VPF": None,
         "background_file": None,
-        "lineout_selection": ()
+        "lineout_selection": (),
     }
 
     with files("line_visar").joinpath("streak_camera_conf.json").open() as f:
@@ -144,12 +146,12 @@ def analyze():
     ref_spec.apply_fft(ref_data)
 
     filtered_spec, str_freq, end_freq = core.filter_spectrogram(spec, ref_spec)
-    filtered_spec.show('Filtered Spectrogram')
+    filtered_spec.show("Filtered Spectrogram")
     ANALYSIS_PARAMS["freq_selection"] = [str_freq, end_freq]
 
     # Invert the FFT to create the filtered image
     filtered_img, filtered_iimg = core.do_inv_fft(filtered_spec, cropped_data)
-    filtered_img.show('Filtered')
+    filtered_img.show("Filtered")
 
     # extract the phase from the arctan of the real and imaginary components
     # to generate the phase image
@@ -176,7 +178,7 @@ def analyze():
 
     # raw_velocity_map = smooth(raw_velocity_map)
     raw_velocity_plot = raw_velocity_map.show(
-        title="Velocity Map", color='jet', colorbar=True
+        title="Velocity Map", color="jet", colorbar=True
     )
 
     # Get velocity trace
@@ -193,8 +195,7 @@ def analyze():
         core.plot_velocity(time, velocity, picker=True)
 
     while True:
-
-        if input("Add 2 pi shift?").lower()[0] == 'y':
+        if input("Add 2 pi shift?").lower()[0] == "y":
             time, velocity = core.add_fringe_shift(time, velocity, vpf)
         else:
             break
@@ -205,4 +206,4 @@ def analyze():
 
 if __name__ == "__main__":
     plt.ion()
-    plt.close('all')
+    plt.close("all")
